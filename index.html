@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>¡Tú puedes, mi niña!</title>
+    <style>
+        :root {
+            --morado-fondo: #4b0082;
+            --rosa-brillante: #ff66b2;
+        }
+
+        body {
+            margin: 0; padding: 0;
+            background-color: var(--morado-fondo);
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            touch-action: none; /* Evita zoom y scroll accidental */
+        }
+
+        /* Canvas de Fuegos Artificiales */
+        #fw-canvas {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 1;
+        }
+
+        .container {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+
+        /* FASE 1: PORRISTA */
+        #fase-porrista {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        /* FASE 2: JUEGO */
+        #fase-juego {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+        #game-board {
+            position: relative;
+            width: 280px;
+            height: 480px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 3px solid var(--rosa-brillante);
+            border-radius: 15px;
+            overflow: hidden;
+            backdrop-filter: blur(5px);
+        }
+        .block {
+            position: absolute;
+            height: 30px;
+            background-color: var(--rosa-brillante);
+            border: 2px solid white;
+            border-radius: 4px;
+        }
+
+        /* FASE 3: TROFEO */
+        #fase-trofeo {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            color: white;
+            text-align: center;
+        }
+        .trofeo-gigante {
+            font-size: 120px;
+            filter: drop-shadow(0 0 20px gold);
+            animation: pulse 1.5s infinite;
+        }
+
+        /* FASE 4: CARTA */
+        #fase-carta {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(75, 0, 130, 0.95);
+            z-index: 100;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .carta-box {
+            background: white;
+            padding: 25px;
+            border-radius: 20px;
+            max-width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            color: #333;
+            box-shadow: 0 0 30px rgba(255, 102, 178, 0.5);
+            line-height: 1.5;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="fw-canvas"></canvas>
+
+    <div class="container">
+        <div id="fase-porrista">
+            <h1 style="margin-bottom: 20px;">¡A brillar! ✨</h1>
+            <canvas id="canvas-porrista" width="250" height="250"></canvas>
+        </div>
+
+        <div id="fase-juego">
+            <h2 style="color: white; margin-bottom: 10px;">¡Apila 15 bloques!</h2>
+            <div id="game-board"></div>
+        </div>
+
+        <div id="fase-trofeo">
+            <div class="trofeo-gigante">🏆</div>
+            <h3>¡CAMPEONA!<br><small>(Toca el trofeo)</small></h3>
+        </div>
+
+        <div id="fase-carta">
+            <div style="font-size: 40px; margin-bottom: 10px;">🎊 💌</div>
+            <div class="carta-box">
+                <p><strong>Mi niñaaaaaa,</strong></p>
+                <p>Espero que hoy en la competencia te vaya súper biennnnnnnnn. Espero algún día poderte acompañar a todas tus competencias, llevarte regalitos, tomarnos fotos y darte muchos besitos.</p>
+                <p>Sé que también sientes que me decepcionarías, pero eso nunca pasará porque estoy 100% orgullosa de todo lo que haces, de quién eres, de la diosa que eres y siempre te amaré, apoyaré y protegeré en las buenas o en las malas. Porque eres mi otra mitad, la que siempre quiero hacer feliz y con quien quiero explorar muchos lugares y experienciasssss.</p>
+                <p>Pero bueno, me salí un poquito del tema... ¡eres una tesa! Te has preparado mucho para esta competencia y, aunque no sé qué te pasó las veces pasadas (porque según sé te traumaste con algo), yo tengo feeeee de que todo saldrá bien y estoy súper orgullosa de ti, pase lo que pase. Sabes que te apoyaré y estaré contigo.</p>
+                <p style="text-align: center; font-weight: bold; color: var(--rosa-brillante);">¡Te amo mutooooooooooooo y eso nunca va a cambiarrrrr! 💖</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- FUEGOS ARTIFICIALES ---
+        const fwCanvas = document.getElementById('fw-canvas');
+        const fwCtx = fwCanvas.getContext('2d');
+        fwCanvas.width = window.innerWidth;
+        fwCanvas.height = window.innerHeight;
+        let particles = [];
+
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x; this.y = y; this.color = color;
+                this.speed = Math.random() * 3 + 1;
+                this.angle = Math.random() * Math.PI * 2;
+                this.vx = Math.cos(this.angle) * this.speed;
+                this.vy = Math.sin(this.angle) * this.speed;
+                this.alpha = 1;
+            }
+            draw() {
+                fwCtx.globalAlpha = this.alpha;
+                fwCtx.fillStyle = this.color;
+                fwCtx.beginPath();
+                fwCtx.arc(this.x, this.y, 2, 0, Math.PI * 2);
+                fwCtx.fill();
+            }
+            update() {
+                this.x += this.vx; this.y += this.vy;
+                this.alpha -= 0.01;
+            }
+        }
+
+        function createExplosion() {
+            const x = Math.random() * fwCanvas.width;
+            const y = Math.random() * fwCanvas.height * 0.5;
+            const color = `hsl(${Math.random() * 360}, 100%, 70%)`;
+            for (let i = 0; i < 30; i++) particles.push(new Particle(x, y, color));
+        }
+
+        function animateFW() {
+            fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+            if (Math.random() < 0.05) createExplosion();
+            particles = particles.filter(p => p.alpha > 0);
+            particles.forEach(p => { p.update(); p.draw(); });
+            requestAnimationFrame(animateFW);
+        }
+        animateFW();
+
+        // --- PORRISTA ---
+        const pCanvas = document.getElementById('canvas-porrista');
+        const pCtx = pCanvas.getContext('2d');
+        let angle = 0;
+        function drawP() {
+            pCtx.clearRect(0,0,250,250);
+            pCtx.save(); pCtx.translate(125,125); pCtx.rotate(angle);
+            pCtx.strokeStyle = "white"; pCtx.lineWidth = 4;
+            pCtx.beginPath();
+            pCtx.arc(0, -25, 12, 0, Math.PI*2); // Cabeza
+            pCtx.moveTo(0,-13); pCtx.lineTo(0, 25); // Cuerpo
+            pCtx.moveTo(0,0); pCtx.lineTo(-25, -15); // Brazos
+            pCtx.moveTo(0,0); pCtx.lineTo(25, -15);
+            pCtx.moveTo(0,25); pCtx.lineTo(-15, 50); // Piernas
+            pCtx.moveTo(0,25); pCtx.lineTo(15, 50);
+            pCtx.stroke();
+            pCtx.font = "25px Arial";
+            pCtx.fillText("🎊", -45, -15); pCtx.fillText("🎊", 20, -15);
+            pCtx.restore();
+            angle += 0.15;
+            requestAnimationFrame(drawP);
+        }
+        drawP();
+
+        // --- LÓGICA DE FASES ---
+        setTimeout(() => {
+            document.getElementById('fase-porrista').style.display = 'none';
+            document.getElementById('fase-juego').style.display = 'flex';
+            initGame();
+        }, 4000);
+
+        function initGame() {
+            const board = document.getElementById('game-board');
+            let count = 0; let x = 0; let dir = 1; let speed = 3;
+            let active = true; let currentBlock;
+
+            function spawn() {
+                if (count >= 15) {
+                    active = false;
+                    document.getElementById('fase-juego').style.display = 'none';
+                    document.getElementById('fase-trofeo').style.display = 'flex';
+                    return;
+                }
+                currentBlock = document.createElement('div');
+                currentBlock.className = 'block';
+                currentBlock.style.width = '80px';
+                currentBlock.style.bottom = (count * 32) + 'px';
+                board.appendChild(currentBlock);
+                x = 0;
+            }
+
+            function update() {
+                if (!active) return;
+                x += speed * dir;
+                if (x > 200 || x < 0) dir *= -1;
+                currentBlock.style.left = x + 'px';
+                requestAnimationFrame(update);
+            }
+
+            // Soporte para táctil y mouse sin zoom
+            const handleTouch = (e) => {
+                e.preventDefault();
+                if (document.getElementById('fase-juego').style.display === 'flex') {
+                    count++; speed += 0.3; spawn();
+                }
+            };
+
+            window.addEventListener('touchstart', handleTouch, {passive: false});
+            window.addEventListener('mousedown', (e) => {
+                if (e.type === 'mousedown') handleTouch(e);
+            });
+
+            spawn(); update();
+        }
+
+        // --- FINAL ---
+        document.getElementById('fase-trofeo').addEventListener('click', () => {
+            document.getElementById('fase-trofeo').style.display = 'none';
+            document.getElementById('fase-carta').style.display = 'flex';
+        });
+        document.getElementById('fase-trofeo').addEventListener('touchstart', () => {
+            document.getElementById('fase-trofeo').style.display = 'none';
+            document.getElementById('fase-carta').style.display = 'flex';
+        });
+    </script>
+</body>
+</html>
